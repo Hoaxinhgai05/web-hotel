@@ -1,169 +1,104 @@
-// Sidebar toggle
-function toggleMenu() {
-  let sidebar = document.getElementById("mySidebar");
-  sidebar.style.width = (sidebar.style.width === "250px") ? "0" : "250px";
+document.addEventListener("DOMContentLoaded", () => {
+  initBill();
+});
+
+// ===== Chọn phòng =====
+function selectRoom(button) {
+  const price = button.getAttribute("data-price");
+  const roomType = button.getAttribute("data-room-type");
+  localStorage.setItem("selectedRoomPrice", price);
+  localStorage.setItem("selectedRoomType", roomType);
+
+  // Default services
+  const defaultServices = [{ name: "Breakfast", price: 0, quantity: 1 }];
+  localStorage.setItem("selectedServices", JSON.stringify(defaultServices));
+
+  window.location.href = "plans.html";
 }
 
-// Guests Popup
-const guestBox = document.getElementById('guestBox');
-const guestsPopup = document.getElementById('guestsPopup');
-const addRoomBtn = document.getElementById('addRoomBtn');
-const doneBtn = document.getElementById('doneBtn');
-let guestsOpen = false, roomCount = 1;
-
-guestBox.addEventListener('click', () => {
-  guestsOpen = !guestsOpen;
-  guestsPopup.style.display = guestsOpen ? 'block' : 'none';
-});
-
-// Add room
-addRoomBtn.addEventListener('click', () => {
-  roomCount++;
-  const div = document.createElement('div');
-  div.className = 'room';
-  div.innerHTML = `
-    <div class="room-header">
-      <span>Room ${roomCount}</span>
-      <button class="delete-room" onclick="deleteRoom(this)">🗑</button>
-    </div>
-    <div class="controls">
-      <div class="control">
-        <label>Adults</label>
-        <button class="minus">-</button>
-        <span class="count">2</span>
-        <button class="plus">+</button>
-      </div>
-      <div class="control">
-        <label>Children</label>
-        <button class="minus">-</button>
-        <span class="count">0</span>
-        <button class="plus">+</button>
-      </div>
-    </div>`;
-  guestsPopup.insertBefore(div, addRoomBtn);
-});
-
-// Plus/Minus guest count
-guestsPopup.addEventListener('click', (e) => {
-  if (e.target.classList.contains('plus')) {
-    const c = e.target.previousElementSibling;
-    c.textContent = parseInt(c.textContent) + 1;
-  } else if (e.target.classList.contains('minus')) {
-    const c = e.target.nextElementSibling;
-    let v = parseInt(c.textContent);
-    if (v > 0) c.textContent = v - 1;
-  }
-});
-
-// Done guest selection
-doneBtn.addEventListener('click', () => {
-  let adults = 0, children = 0;
-  document.querySelectorAll('.room').forEach(r => {
-    const nums = r.querySelectorAll('.count');
-    adults += parseInt(nums[0].textContent);
-    children += parseInt(nums[1].textContent);
-  });
-  guestBox.textContent = `${adults} Adults, ${children} Children`;
-  guestsPopup.style.display = 'none';
-  guestsOpen = false;
-});
-
-// Delete room
-function deleteRoom(btn) {
-  const room = btn.closest('.room');
-  const rooms = document.querySelectorAll('.room');
-  if (rooms.length > 1) {
-    room.remove();
-  } else {
-    alert("You must have at least one room!");
-  }
+// ===== Quản lý dịch vụ =====
+function addService(name, price) {
+  let selectedServices = JSON.parse(localStorage.getItem("selectedServices") || "[]");
+  const idx = selectedServices.findIndex(s => s.name === name);
+  if (idx === -1) selectedServices.push({ name, price, quantity: 1 });
+  else selectedServices[idx].quantity++;
+  localStorage.setItem("selectedServices", JSON.stringify(selectedServices));
+  initBill();
 }
 
-// ================== BILL LOGIC ==================
-
-// =========================
-// BOOKING (chọn phòng)
-// =========================
-function selectRoom(price, nextPage) {
-  localStorage.setItem("selectedRoomPrice", price); // lưu giá phòng
-  window.location.href = nextPage;                  // chuyển sang trang bill
+function updateServiceQuantity(name, delta) {
+  let selectedServices = JSON.parse(localStorage.getItem("selectedServices") || "[]");
+  const service = selectedServices.find(s => s.name === name);
+  if (!service) return;
+  service.quantity = Math.max(1, service.quantity + delta);
+  localStorage.setItem("selectedServices", JSON.stringify(selectedServices));
+  initBill();
 }
 
-// =========================
-// BILL (plans / plant)
-// =========================
+function removeService(name) {
+  let selectedServices = JSON.parse(localStorage.getItem("selectedServices") || "[]");
+  selectedServices = selectedServices.filter(s => s.name !== name);
+  localStorage.setItem("selectedServices", JSON.stringify(selectedServices));
+  initBill();
+}
+
+// ===== Bill =====
 function initBill() {
-  let roomPrice = parseInt(localStorage.getItem("selectedRoomPrice")) || 0;
-  let servicesPrice = 0;
-
+  const billItemsDiv = document.getElementById("bill-items");
   const roomDiv = document.getElementById("roomPrice");
   const servicesDiv = document.getElementById("servicesPrice");
   const totalDiv = document.getElementById("totalPrice");
-  const billItemsDiv = document.getElementById("bill-items");
+  if (!billItemsDiv) return;
 
-  // Hiển thị giá phòng
-  if (roomDiv) {
-    roomDiv.textContent = "Room: " + roomPrice.toLocaleString("vi-VN") + " VND";
+  const roomPrice = parseInt(localStorage.getItem("selectedRoomPrice")) || 0;
+  const services = JSON.parse(localStorage.getItem("selectedServices") || "[]");
+  const guestInfo = JSON.parse(localStorage.getItem("guestInfo") || '{"rooms":1,"adults":[2],"children":[0]}');
+  const roomCount = guestInfo.rooms || 1;
+
+  // Tính số ngày ở
+  const checkin = document.getElementById("checkin").value;
+  const checkout = document.getElementById("checkout").value;
+  let stayDays = 1;
+  if (checkin && checkout) {
+    const inDate = flatpickr.parseDate(checkin, "d/m/Y");
+    const outDate = flatpickr.parseDate(checkout, "d/m/Y");
+    stayDays = Math.max(1, Math.round((outDate - inDate) / (1000*60*60*24)));
   }
 
-  // 🥐 Breakfast mặc định
-  if (billItemsDiv) {
-    let breakfast = document.createElement("p");
-    breakfast.textContent = "Breakfast: Included";
-    billItemsDiv.appendChild(breakfast);
-  }
+  const roomTotal = roomPrice * roomCount * stayDays;
 
-  if (servicesDiv) {
-    servicesDiv.textContent = "Services: " + servicesPrice.toLocaleString("vi-VN") + " VND";
-  }
-  if (totalDiv) {
-    totalDiv.textContent = "Total: " + (roomPrice + servicesPrice).toLocaleString("vi-VN") + " VND";
-  }
+  let serviceTotal = 0;
+  billItemsDiv.innerHTML = "";
 
-  // Hàm thêm dịch vụ
-  window.addService = function(name, price) {
-    servicesPrice += price;
+  services.forEach(s => {
+    const p = document.createElement("p");
+    if (s.name.toLowerCase() === "breakfast") {
+      p.textContent = "Breakfast: Included";
+    } else {
+      const price = s.price * s.quantity;
+      serviceTotal += price;
+      p.textContent = `${s.name} (${s.quantity}): ${price.toLocaleString("vi-VN")} VND`;
 
-    if (billItemsDiv) {
-      let item = document.createElement("p");
-      item.textContent = `${name}: ${price.toLocaleString("vi-VN")} VND`;
-      billItemsDiv.appendChild(item);
+      const plus = document.createElement("button");
+      plus.textContent = "+";
+      plus.onclick = () => updateServiceQuantity(s.name, 1);
+
+      const minus = document.createElement("button");
+      minus.textContent = "−";
+      minus.onclick = () => updateServiceQuantity(s.name, -1);
+
+      const del = document.createElement("button");
+      del.textContent = "🗑";
+      del.onclick = () => removeService(s.name);
+
+      p.appendChild(plus);
+      p.appendChild(minus);
+      p.appendChild(del);
     }
-
-    if (servicesDiv) {
-      servicesDiv.textContent = "Services: " + servicesPrice.toLocaleString("vi-VN") + " VND";
-    }
-    if (totalDiv) {
-      totalDiv.textContent = "Total: " + (roomPrice + servicesPrice).toLocaleString("vi-VN") + " VND";
-    }
-  };
-}
-
-// =========================
-// AUTO INIT BILL nếu đang ở bill page
-// =========================
-document.addEventListener("DOMContentLoaded", () => {
-  if (document.querySelector(".bill")) {
-    initBill();
-  }
-});
-// Khởi tạo flatpickr cho Check-in
-flatpickr("#checkin", {
-  dateFormat: "d/m/Y",   // dd/mm/yyyy
-  defaultDate: "22/09/2025",
-  allowInput: true
-});
-
-// Khởi tạo flatpickr cho Check-out
-flatpickr("#checkout", {
-  dateFormat: "d/m/Y",
-  defaultDate: "26/09/2025",
-  allowInput: true
-});
-
-// Cho click vào icon 🗓 cũng bật lịch
-document.querySelectorAll(".calendar-icon").forEach(icon => {
-  icon.addEventListener("click", function () {
-    this.previousElementSibling._flatpickr.open();
+    billItemsDiv.appendChild(p);
   });
-});
+
+  if (roomDiv) roomDiv.textContent = `Room: ${roomPrice} x ${roomCount} x ${stayDays} = ${roomTotal.toLocaleString("vi-VN")} VND`;
+  if (servicesDiv) servicesDiv.textContent = `Services: ${serviceTotal.toLocaleString("vi-VN")} VND`;
+  if (totalDiv) totalDiv.textContent = `Total: ${(roomTotal + serviceTotal).toLocaleString("vi-VN")} VND`;
+}
