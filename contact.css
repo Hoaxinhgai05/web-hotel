@@ -172,11 +172,12 @@ body {
 }
 .control button {
   padding: 4px 10px;
-  background: #e9daae;
+  background: #f2f2f2;
   border: none;
   border-radius: 4px;
   cursor: pointer;
   font-weight: bold;
+  color: black;
 }
 .add-room, .done {
   margin-top: 10px;
@@ -187,8 +188,8 @@ body {
   font-weight: bold;
   cursor: pointer;
 }
-.add-room { background: #fcfde6; }
-.done { background: #e5b783; color: #fff; }
+.add-room { background: #f2f2f2; color: black; }
+.done { background: #b48a5a; color: #fff; }
 /* Style cho nút xóa phòng */
 .delete-room {
   background: none;
