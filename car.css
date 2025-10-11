@@ -190,28 +190,34 @@ body {
 }
 
 
-/* Guests dropdown */
+/* Guests box */
 .guests-dropdown {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+}
+
+.guests-wrapper {
+  position: relative; /* để popup bám vào đây */
   display: inline-block;
+  width: 100%;
 }
 
 .guests-display {
   border: 1px solid #ccc;
-  padding: 10px 15px;
-  border-radius: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
   background: #fff;
   cursor: pointer;
+  min-width: 180px;
 }
 
-.guests-display:hover { background: #f5f5f5; }
-
-/* Popup bám ngay dưới guests-display */
 .guests-popup {
   display: none;
   position: absolute;
-  top: 110%;  /* nằm ngay dưới */
-  left: 0;    /* bám mép trái */
+  top: 100%;   /* ngay dưới guests-display */
+  left: 0;
+  margin-top: 4px; /* khoảng cách nhỏ */
   background: #fff;
   border: 1px solid #ddd;
   border-radius: 10px;
@@ -220,6 +226,7 @@ body {
   z-index: 1000;
   min-width: 280px;
 }
+
 
 .room {
   padding: 10px 0;
@@ -237,11 +244,12 @@ body {
 }
 .control button {
   padding: 4px 10px;
-  background: #e9daae;
+  background: #f2f2f2;
   border: none;
   border-radius: 4px;
   cursor: pointer;
   font-weight: bold;
+  color: black
 }
 .add-room, .done {
   margin-top: 10px;
@@ -252,8 +260,8 @@ body {
   font-weight: bold;
   cursor: pointer;
 }
-.add-room { background: #fcfde6; }
-.done { background: #e5b783; color: #fff; }
+.add-room { background: #f2f2f2; color: black }
+.done { background: #b48a5a; color: #fff; }
 /* Style cho nút xóa phòng */
 .delete-room {
   background: none;
